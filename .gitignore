@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# production
+build/
+dist/
+
+# env & secrets
+.env
+.env.local
+.env*.local
+
+# databases (local demo)
+db/
+*.db
+*.db-journal
+
+# sandbox runtime artifacts
+dev.log
+server.log
+.zscripts/
+examples/
+
+# misc
+.DS_Store
+*.pem
+.vercel
+*.tsbuildinfo

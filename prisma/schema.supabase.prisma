@@ -1,0 +1,106 @@
+// TuraSMS — SMS Gateway platform schema for Supabase / PostgreSQL.
+//
+// Usage (from the project root):
+//   cp prisma/schema.supabase.prisma prisma/schema.prisma
+//   # .env
+//   DATABASE_URL="postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres"
+//   DIRECT_URL="postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres"
+//   bunx prisma db push
+//   bun run seed
+//
+// The models below are identical to prisma/schema.prisma (SQLite demo schema).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Recommended by Supabase for migrations/push (bypasses the pooler):
+  directUrl = env("DIRECT_URL")
+}
+
+// Single-tenant account record: holds credits + default sender ID.
+model Account {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  orgName   String   @default("TuraSMS")
+  credits   Float    @default(0)
+  senderId  String   @default("TuraSMS")
+  currency  String   @default("NGN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Dashboard login user (email + scrypt password hash).
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Keys used to authenticate calls to /api/v1/*
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  token      String    @unique
+  prefix     String
+  mode       String    @default("TEST") // TEST | LIVE
+  revoked    Boolean   @default(false)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  messages   Message[]
+}
+
+// Reusable message templates for single + bulk sending.
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A bulk send job.
+model Campaign {
+  id        String    @id @default(cuid())
+  name      String
+  body      String
+  senderId  String
+  total     Int       @default(0)
+  sent      Int       @default(0)
+  failed    Int       @default(0)
+  status    String    @default("PROCESSING") // PROCESSING | COMPLETED
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id          String    @id @default(cuid())
+  to          String
+  from        String
+  body        String
+  status      String    @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED
+  provider    String    @default("simulation")
+  providerRef String?
+  error       String?
+  segments    Int       @default(1)
+  encoding    String    @default("GSM-7") // GSM-7 | UCS-2
+  cost        Float     @default(0)
+  source      String    @default("API") // API | DASHBOARD | BULK
+  apiKeyId    String?
+  apiKey      ApiKey?   @relation(fields: [apiKeyId], references: [id])
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id])
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([campaignId])
+}
