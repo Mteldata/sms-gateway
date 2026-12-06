@@ -1,5 +1,0 @@
-line-literal: const [mobileNav, setMobileNav] = useState(false)
-line-escaped: const [mobileNav, setMobileNav] = useState(false)
-line-sgr-zero: code [0m end
-line-sgr-color: code [1;31m end
-line-attr: data-[state=open] flex max-w-[220px]
